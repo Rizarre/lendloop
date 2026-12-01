@@ -15,6 +15,11 @@ const eslintConfig = defineConfig([
       "no-console": ["warn", { allow: ["warn", "error"] }],
     },
   },
+  {
+    // Command-line scripts talk to the person running them.
+    files: ["scripts/**"],
+    rules: { "no-console": "off" },
+  },
   globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts", "convex/_generated/**", "n8n/**"]),
 ]);
 

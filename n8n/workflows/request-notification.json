@@ -361,7 +361,7 @@
           ]
         },
         "options": {
-          "fallbackOutput": "none"
+          "fallbackOutput": "extra"
         }
       },
       "id": "1a2b3c4d-0000-4000-8000-000000000020",
@@ -375,16 +375,29 @@
     },
     {
       "parameters": {
+        "errorMessage": "=Request event {{ $json.eventId }} has a status this workflow does not handle: {{ $json.status }}"
+      },
+      "id": "1a2b3c4d-0000-4000-8000-000000000021",
+      "name": "Raise unexpected status",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1980,
+        760
+      ]
+    },
+    {
+      "parameters": {
         "assignments": {
           "assignments": [
             {
-              "id": "5e7a0000-0000-4000-8000-000000000021",
+              "id": "5e7a0000-0000-4000-8000-000000000022",
               "name": "subject",
               "value": "={{ $json.counterpartName }} wants to borrow your {{ $json.toolName }}",
               "type": "string"
             },
             {
-              "id": "5e7a0000-0000-4000-8000-000000000022",
+              "id": "5e7a0000-0000-4000-8000-000000000023",
               "name": "text",
               "value": "=Hi {{ $json.recipientName }}, {{ $json.counterpartName }} asked to borrow your {{ $json.toolName }} from {{ $json.startDate }} to {{ $json.endDate }}. Approve or decline it here: {{ $env.LENDLOOP_APP_URL }}/incoming",
               "type": "string"
@@ -394,7 +407,7 @@
         "includeOtherFields": true,
         "options": {}
       },
-      "id": "1a2b3c4d-0000-4000-8000-000000000023",
+      "id": "1a2b3c4d-0000-4000-8000-000000000024",
       "name": "Compose: requested",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -408,13 +421,13 @@
         "assignments": {
           "assignments": [
             {
-              "id": "5e7a0000-0000-4000-8000-000000000024",
+              "id": "5e7a0000-0000-4000-8000-000000000025",
               "name": "subject",
               "value": "=Approved: the {{ $json.toolName }} is yours from {{ $json.startDate }}",
               "type": "string"
             },
             {
-              "id": "5e7a0000-0000-4000-8000-000000000025",
+              "id": "5e7a0000-0000-4000-8000-000000000026",
               "name": "text",
               "value": "=Hi {{ $json.recipientName }}, {{ $json.counterpartName }} approved your request for the {{ $json.toolName }} from {{ $json.startDate }} to {{ $json.endDate }}. Details: {{ $env.LENDLOOP_APP_URL }}/requests",
               "type": "string"
@@ -424,7 +437,7 @@
         "includeOtherFields": true,
         "options": {}
       },
-      "id": "1a2b3c4d-0000-4000-8000-000000000026",
+      "id": "1a2b3c4d-0000-4000-8000-000000000027",
       "name": "Compose: approved",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -438,13 +451,13 @@
         "assignments": {
           "assignments": [
             {
-              "id": "5e7a0000-0000-4000-8000-000000000027",
+              "id": "5e7a0000-0000-4000-8000-000000000028",
               "name": "subject",
               "value": "=Your request for the {{ $json.toolName }} was declined",
               "type": "string"
             },
             {
-              "id": "5e7a0000-0000-4000-8000-000000000028",
+              "id": "5e7a0000-0000-4000-8000-000000000029",
               "name": "text",
               "value": "=Hi {{ $json.recipientName }}, your request for the {{ $json.toolName }} ({{ $json.startDate }} to {{ $json.endDate }}) was declined. {{ ({ declined_by_lender: 'The lender declined it.', dates_unavailable: 'Those dates were booked by another neighbor.', listing_removed: 'The listing was removed.' })[$json.reason] ?? '' }} Browse other tools: {{ $env.LENDLOOP_APP_URL }}/tools",
               "type": "string"
@@ -454,7 +467,7 @@
         "includeOtherFields": true,
         "options": {}
       },
-      "id": "1a2b3c4d-0000-4000-8000-000000000029",
+      "id": "1a2b3c4d-0000-4000-8000-000000000030",
       "name": "Compose: declined",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -468,13 +481,13 @@
         "assignments": {
           "assignments": [
             {
-              "id": "5e7a0000-0000-4000-8000-000000000030",
+              "id": "5e7a0000-0000-4000-8000-000000000031",
               "name": "subject",
               "value": "={{ $json.counterpartName }} cancelled the request for your {{ $json.toolName }}",
               "type": "string"
             },
             {
-              "id": "5e7a0000-0000-4000-8000-000000000031",
+              "id": "5e7a0000-0000-4000-8000-000000000032",
               "name": "text",
               "value": "=Hi {{ $json.recipientName }}, {{ $json.counterpartName }} no longer needs your {{ $json.toolName }} for {{ $json.startDate }} to {{ $json.endDate }}. Nothing else to do.",
               "type": "string"
@@ -484,7 +497,7 @@
         "includeOtherFields": true,
         "options": {}
       },
-      "id": "1a2b3c4d-0000-4000-8000-000000000032",
+      "id": "1a2b3c4d-0000-4000-8000-000000000033",
       "name": "Compose: cancelled",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -498,13 +511,13 @@
         "assignments": {
           "assignments": [
             {
-              "id": "5e7a0000-0000-4000-8000-000000000033",
+              "id": "5e7a0000-0000-4000-8000-000000000034",
               "name": "subject",
               "value": "=Thanks for returning the {{ $json.toolName }}",
               "type": "string"
             },
             {
-              "id": "5e7a0000-0000-4000-8000-000000000034",
+              "id": "5e7a0000-0000-4000-8000-000000000035",
               "name": "text",
               "value": "=Hi {{ $json.recipientName }}, {{ $json.counterpartName }} marked the {{ $json.toolName }} as returned. Thanks for borrowing responsibly.",
               "type": "string"
@@ -514,7 +527,7 @@
         "includeOtherFields": true,
         "options": {}
       },
-      "id": "1a2b3c4d-0000-4000-8000-000000000035",
+      "id": "1a2b3c4d-0000-4000-8000-000000000036",
       "name": "Compose: returned",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -528,7 +541,7 @@
         "mode": "runOnceForEachItem",
         "jsCode": "// Mock channel: records the message in the execution log instead of sending it.\n// It uses only what a real email needs, and masks the address in what it keeps.\nfunction maskEmail(email) {\n  if (!email) return '(no email on file)';\n  const [local, domain] = email.split('@');\n  return `${local.slice(0, 1)}***@${domain}`;\n}\n\nconst { eventId, recipientEmail, subject, text } = $json;\nreturn { json: { channel: 'mock-log', eventId, to: maskEmail(recipientEmail), subject, text } };\n"
       },
-      "id": "1a2b3c4d-0000-4000-8000-000000000036",
+      "id": "1a2b3c4d-0000-4000-8000-000000000037",
       "name": "Send notification (mock)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -546,7 +559,7 @@
         "text": "={{ $json.text }}",
         "options": {}
       },
-      "id": "1a2b3c4d-0000-4000-8000-000000000037",
+      "id": "1a2b3c4d-0000-4000-8000-000000000038",
       "name": "Send email (SMTP)",
       "type": "n8n-nodes-base.emailSend",
       "typeVersion": 2.1,
@@ -705,6 +718,13 @@
         [
           {
             "node": "Compose: returned",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Raise unexpected status",
             "type": "main",
             "index": 0
           }
