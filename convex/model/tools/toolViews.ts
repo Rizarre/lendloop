@@ -44,7 +44,13 @@ export async function toMyToolView(ctx: QueryCtx, tool: Doc<"tools">, today: Iso
 
 export async function toAdminToolView(tool: Doc<"tools">, lookupUser: UserLookup): Promise<AdminToolView> {
   const owner = await lookupUser(tool.ownerId);
-  return { _id: tool._id, name: tool.name, category: tool.category, isListed: tool.isListed, owner: toOwnerSummary(owner) };
+  return {
+    _id: tool._id,
+    name: tool.name,
+    category: tool.category,
+    isListed: tool.isListed,
+    owner: toOwnerSummary(owner),
+  };
 }
 
 function toOwnerSummary(owner: Doc<"users">): OwnerSummary {

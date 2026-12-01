@@ -13,10 +13,7 @@ interface NewAutomationEvent {
   now: number;
 }
 
-export async function findEventByKey(
-  ctx: QueryCtx,
-  idempotencyKey: string,
-): Promise<Doc<"automationEvents"> | null> {
+export async function findEventByKey(ctx: QueryCtx, idempotencyKey: string): Promise<Doc<"automationEvents"> | null> {
   return await ctx.db
     .query("automationEvents")
     .withIndex("by_idempotency_key", (q) => q.eq("idempotencyKey", idempotencyKey))

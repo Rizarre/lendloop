@@ -14,7 +14,12 @@ export async function toLoanViews(ctx: QueryCtx, loans: Doc<"loans">[], today: I
   return await Promise.all(loans.map((loan) => toLoanView(ctx, loan, lookupUser, today)));
 }
 
-async function toLoanView(ctx: QueryCtx, loan: Doc<"loans">, lookupUser: UserLookup, today: IsoDate): Promise<LoanView> {
+async function toLoanView(
+  ctx: QueryCtx,
+  loan: Doc<"loans">,
+  lookupUser: UserLookup,
+  today: IsoDate,
+): Promise<LoanView> {
   const [lender, borrower, activity] = await Promise.all([
     lookupUser(loan.lenderId),
     lookupUser(loan.borrowerId),

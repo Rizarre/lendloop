@@ -15,8 +15,7 @@ export interface ToolDetails {
 
 /** Derived from approved loans at read time; never stored on the tool. */
 export type ToolAvailability =
-  | { state: "available"; nextBookingStart: IsoDate | null }
-  | { state: "on_loan"; until: IsoDate; overdue: boolean };
+  { state: "available"; nextBookingStart: IsoDate | null } | { state: "on_loan"; until: IsoDate; overdue: boolean };
 
 /** The only fields the public, signed-out page may see. No ids, no owner. */
 export interface PublicToolView {

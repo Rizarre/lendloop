@@ -29,7 +29,9 @@ afterEach(restoreEnvironment);
 describe("signed-out visitors", () => {
   it("see only the name and category of available tools", async () => {
     await listTool(rosa);
-    expect(await backend.query(api.tools.listPublic, {})).toEqual([{ name: "Cordless drill", category: "power_tools" }]);
+    expect(await backend.query(api.tools.listPublic, {})).toEqual([
+      { name: "Cordless drill", category: "power_tools" },
+    ]);
   });
 
   it("do not see tools that are out on loan", async () => {
@@ -88,7 +90,9 @@ describe("regular users", () => {
     await expect(ben.query(api.admin.listAllLoans, {})).rejects.toThrow(/Only admins/);
     await expect(ben.mutation(api.admin.removeListing, { toolId })).rejects.toThrow(/Only admins/);
     const rosaId = await backend.run(async (ctx) => (await ctx.db.get(toolId))!.ownerId);
-    await expect(ben.mutation(api.admin.setTrustedLender, { userId: rosaId, trusted: true })).rejects.toThrow(/Only admins/);
+    await expect(ben.mutation(api.admin.setTrustedLender, { userId: rosaId, trusted: true })).rejects.toThrow(
+      /Only admins/,
+    );
   });
 
   it("cannot make themselves admin through store, whatever the token says", async () => {

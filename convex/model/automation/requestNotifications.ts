@@ -75,7 +75,12 @@ async function scheduleRetry(ctx: MutationCtx, attempt: DeliveryAttempt, now: nu
   const delayMs = retryDelayMs(attempt.attempt);
   const detail = `Attempt ${attempt.attempt} of ${MAX_DELIVERY_ATTEMPTS} failed (${attempt.outcome.detail}). Retrying in ${Math.round(delayMs / 1000)}s.`;
   console.warn(`Request notification ${attempt.payload.eventId}: ${detail}`);
-  await ctx.db.patch(attempt.eventId, { status: "retrying", attempts: attempt.attempt, detail: truncateDetail(detail), updatedAt: now });
+  await ctx.db.patch(attempt.eventId, {
+    status: "retrying",
+    attempts: attempt.attempt,
+    detail: truncateDetail(detail),
+    updatedAt: now,
+  });
   await ctx.scheduler.runAfter(delayMs, internal.notifications.deliverRequestNotification, {
     eventId: attempt.eventId,
     payload: attempt.payload,
@@ -83,6 +88,10 @@ async function scheduleRetry(ctx: MutationCtx, attempt: DeliveryAttempt, now: nu
   });
 }
 
-function sentFields(payload: RequestNotificationPayload, attempts: number, now: number): Partial<Doc<"automationEvents">> {
+function sentFields(
+  payload: RequestNotificationPayload,
+  attempts: number,
+  now: number,
+): Partial<Doc<"automationEvents">> {
   return { status: "sent", attempts, detail: describeSentNotification(payload), updatedAt: now };
 }

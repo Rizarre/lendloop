@@ -130,7 +130,10 @@ describe("POST /reminder-status", () => {
     await reportReminder({ loanId, idempotencyKey: `overdue_reminder:${loanId}:2026-12-06`, status: "sent" });
     expect(await fetchOverdue()).toMatchObject({ count: 0 });
     vi.setSystemTime(new Date("2026-12-07T12:00:00.000Z"));
-    expect(await fetchOverdue()).toMatchObject({ count: 1, loans: [{ idempotencyKey: `overdue_reminder:${loanId}:2026-12-07` }] });
+    expect(await fetchOverdue()).toMatchObject({
+      count: 1,
+      loans: [{ idempotencyKey: `overdue_reminder:${loanId}:2026-12-07` }],
+    });
   });
 
   it("lets a later success replace a failure, but never the other way round", async () => {
@@ -138,8 +141,12 @@ describe("POST /reminder-status", () => {
     const key = `overdue_reminder:${loanId}:2026-12-06`;
     await reportReminder({ loanId, idempotencyKey: key, status: "failed", detail: "SMTP timeout" });
     expect(await fetchOverdue()).toMatchObject({ count: 1 });
-    expect(await (await reportReminder({ loanId, idempotencyKey: key, status: "sent" })).json()).toEqual({ outcome: "updated" });
-    expect(await (await reportReminder({ loanId, idempotencyKey: key, status: "failed" })).json()).toEqual({ outcome: "duplicate" });
+    expect(await (await reportReminder({ loanId, idempotencyKey: key, status: "sent" })).json()).toEqual({
+      outcome: "updated",
+    });
+    expect(await (await reportReminder({ loanId, idempotencyKey: key, status: "failed" })).json()).toEqual({
+      outcome: "duplicate",
+    });
     expect((await listEvents(backend, loanId)).find((event) => event.idempotencyKey === key)).toMatchObject({
       status: "sent",
       attempts: 2,
@@ -167,7 +174,11 @@ describe("POST /reminder-status", () => {
 
   it("rejects a key that belongs to a different loan", async () => {
     const loanId = await createOverdueLoan();
-    const response = await reportReminder({ loanId, idempotencyKey: "overdue_reminder:other:2026-12-06", status: "sent" });
+    const response = await reportReminder({
+      loanId,
+      idempotencyKey: "overdue_reminder:other:2026-12-06",
+      status: "sent",
+    });
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({ error: "key_mismatch" });
   });

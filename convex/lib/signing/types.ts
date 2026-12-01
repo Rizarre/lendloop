@@ -14,10 +14,6 @@ export interface VerifySignatureInput {
 }
 
 export type SignatureRejection =
-  | "missing_headers"
-  | "malformed_timestamp"
-  | "stale_timestamp"
-  | "malformed_signature"
-  | "signature_mismatch";
+  "missing_headers" | "malformed_timestamp" | "stale_timestamp" | "malformed_signature" | "signature_mismatch";
 
 export type SignatureVerification = { valid: true } | { valid: false; reason: SignatureRejection };

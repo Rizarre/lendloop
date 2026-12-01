@@ -6,6 +6,7 @@ import type { SignatureHeaders, SignatureVerification, VerifySignatureInput } fr
 
 const MS_PER_SECOND = 1000;
 const HEX_SIGNATURE_PATTERN = /^[0-9a-f]{64}$/;
+const HMAC_SHA256: HmacImportParams = { name: "HMAC", hash: "SHA-256" };
 const encoder = new TextEncoder();
 
 /** The exact string both sides sign: binding the timestamp stops it being swapped on a captured body. */
@@ -14,13 +15,7 @@ export function buildSignedContent(timestamp: string, rawBody: string): string {
 }
 
 export async function computeSignature(secret: string, timestamp: string, rawBody: string): Promise<string> {
-  const key = await crypto.subtle.importKey(
-    "raw",
-    encoder.encode(secret),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"],
-  );
+  const key = await crypto.subtle.importKey("raw", encoder.encode(secret), HMAC_SHA256, false, ["sign"]);
   const digest = await crypto.subtle.sign("HMAC", key, encoder.encode(buildSignedContent(timestamp, rawBody)));
   return toHex(new Uint8Array(digest));
 }

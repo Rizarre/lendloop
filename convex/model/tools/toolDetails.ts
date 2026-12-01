@@ -13,9 +13,7 @@ export function normalizeToolDetails(details: ToolDetails): ToolDetails {
 
 function assertNameLength(name: string): void {
   if (name.length < TOOL_NAME_MIN_LENGTH || name.length > TOOL_NAME_MAX_LENGTH) {
-    throw new InvalidInputError(
-      `Tool name must be ${TOOL_NAME_MIN_LENGTH} to ${TOOL_NAME_MAX_LENGTH} characters.`,
-    );
+    throw new InvalidInputError(`Tool name must be ${TOOL_NAME_MIN_LENGTH} to ${TOOL_NAME_MAX_LENGTH} characters.`);
   }
 }
 

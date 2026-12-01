@@ -50,7 +50,11 @@ export async function deliverRequestNotificationPayload(
 }
 
 /** One signed POST. Never throws: every failure comes back as an outcome the caller can record. */
-export async function postSignedJson(config: OutboundWebhookConfig, body: string, nowMs: number): Promise<DeliveryOutcome> {
+export async function postSignedJson(
+  config: OutboundWebhookConfig,
+  body: string,
+  nowMs: number,
+): Promise<DeliveryOutcome> {
   const { timestamp, signature } = await signRequestBody(config.secret, body, nowMs);
   try {
     const response = await fetchWithTimeout(config.url, {

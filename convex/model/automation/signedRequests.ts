@@ -13,7 +13,11 @@ const SERVER_ERROR = 500;
  * gets one generic 401; the precise reason goes to the logs only, so a
  * caller probing the endpoint learns nothing about which check failed.
  */
-export async function rejectUnsignedRequest(request: Request, rawBody: string, nowMs: number): Promise<Response | null> {
+export async function rejectUnsignedRequest(
+  request: Request,
+  rawBody: string,
+  nowMs: number,
+): Promise<Response | null> {
   const secret = readSecretOrNull();
   if (!secret) return jsonResponse(SERVER_ERROR, { error: "integration_not_configured" });
   const verification = await verifySignature({

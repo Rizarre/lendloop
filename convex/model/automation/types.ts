@@ -34,8 +34,7 @@ export interface OutboundWebhookConfig {
 
 /** The result of one POST to n8n, already classified so the caller only decides what to record. */
 export type DeliveryOutcome =
-  | { delivered: true; detail: string }
-  | { delivered: false; retryable: boolean; detail: string };
+  { delivered: true; detail: string } | { delivered: false; retryable: boolean; detail: string };
 
 /** One overdue loan as n8n needs it to send a reminder, and nothing more. */
 export interface OverdueReminderItem {
@@ -63,5 +62,4 @@ export interface ReminderReport {
 
 /** `duplicate` is a successful no-op: a retry of a report we already have. */
 export type ReminderReportOutcome =
-  | { outcome: "recorded" | "updated" | "duplicate" }
-  | { outcome: "rejected"; reason: "unknown_loan" | "key_mismatch" };
+  { outcome: "recorded" | "updated" | "duplicate" } | { outcome: "rejected"; reason: "unknown_loan" | "key_mismatch" };

@@ -25,7 +25,8 @@ export async function handleOverdueLoans(ctx: ActionCtx, request: Request): Prom
 export async function handleReminderStatus(ctx: ActionCtx, request: Request): Promise<Response> {
   const now = Date.now();
   const rawBody = await request.text();
-  if (byteLength(rawBody) > MAX_REMINDER_REPORT_BYTES) return jsonResponse(HTTP_PAYLOAD_TOO_LARGE, { error: "body_too_large" });
+  if (byteLength(rawBody) > MAX_REMINDER_REPORT_BYTES)
+    return jsonResponse(HTTP_PAYLOAD_TOO_LARGE, { error: "body_too_large" });
   const rejection = await rejectUnsignedRequest(request, rawBody, now);
   if (rejection) return rejection;
   const report = parseReminderReport(rawBody);

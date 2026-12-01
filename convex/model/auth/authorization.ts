@@ -1,12 +1,7 @@
 import type { UserIdentity } from "convex/server";
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { QueryCtx } from "../../_generated/server";
-import {
-  AccountNotReadyError,
-  ForbiddenError,
-  NotFoundError,
-  NotSignedInError,
-} from "../../lib/errors/errors";
+import { AccountNotReadyError, ForbiddenError, NotFoundError, NotSignedInError } from "../../lib/errors/errors";
 import type { LoanParticipation } from "../loans/types";
 import { findUserByToken } from "../users/users";
 
@@ -37,11 +32,7 @@ export async function requireAdmin(ctx: QueryCtx): Promise<Doc<"users">> {
   return user;
 }
 
-export async function requireToolOwner(
-  ctx: QueryCtx,
-  user: Doc<"users">,
-  toolId: Id<"tools">,
-): Promise<Doc<"tools">> {
+export async function requireToolOwner(ctx: QueryCtx, user: Doc<"users">, toolId: Id<"tools">): Promise<Doc<"tools">> {
   const tool = await ctx.db.get(toolId);
   if (!tool) throw new NotFoundError("Tool");
   if (tool.ownerId !== user._id) throw new ForbiddenError("You can only change your own listings.");

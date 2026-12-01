@@ -39,7 +39,14 @@ describe("borrow requests", () => {
 
   it("refuses an unlisted tool", async () => {
     const toolId = await listTool(rosa);
-    await rosa.mutation(api.tools.update, { toolId, isListed: false, name: "Drill", category: "power_tools", condition: "good", description: "" });
+    await rosa.mutation(api.tools.update, {
+      toolId,
+      isListed: false,
+      name: "Drill",
+      category: "power_tools",
+      condition: "good",
+      description: "",
+    });
     await expect(requestLoan(ben, toolId, "2026-12-03", "2026-12-05")).rejects.toThrow(/not listed/);
   });
 
@@ -62,7 +69,9 @@ describe("borrow requests", () => {
   it("refuses a second pending request from the same borrower for overlapping dates", async () => {
     const toolId = await listTool(rosa);
     await requestLoan(ben, toolId, "2026-12-03", "2026-12-05");
-    await expect(requestLoan(ben, toolId, "2026-12-05", "2026-12-06")).rejects.toThrow(/already have a pending request/);
+    await expect(requestLoan(ben, toolId, "2026-12-05", "2026-12-06")).rejects.toThrow(
+      /already have a pending request/,
+    );
   });
 });
 
@@ -104,7 +113,10 @@ describe("approving and closing loans", () => {
     const toolId = await listTool(rosa);
     const loanId = await requestLoan(ben, toolId, "2026-12-01", "2026-12-03");
     await rosa.mutation(api.loans.approve, { loanId });
-    expect((await ben.query(api.tools.browse, {}))[0].availability).toMatchObject({ state: "on_loan", until: "2026-12-03" });
+    expect((await ben.query(api.tools.browse, {}))[0].availability).toMatchObject({
+      state: "on_loan",
+      until: "2026-12-03",
+    });
     await rosa.mutation(api.loans.markReturned, { loanId });
     expect((await ben.query(api.tools.browse, {}))[0].availability.state).toBe("available");
   });

@@ -51,11 +51,15 @@ async function requestTheDrill() {
 describe("request notifications (Convex → n8n)", () => {
   it("queues one event with the loan change, then marks it sent once n8n accepts it", async () => {
     const loanId = await requestTheDrill();
-    expect(await listEvents(backend, loanId)).toMatchObject([{ kind: "request_notification", status: "pending", attempts: 0 }]);
+    expect(await listEvents(backend, loanId)).toMatchObject([
+      { kind: "request_notification", status: "pending", attempts: 0 },
+    ]);
     await runScheduledDeliveries();
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(sentRequest().url).toBe(TEST_WEBHOOK_URL);
-    expect(await listEvents(backend, loanId)).toMatchObject([{ status: "sent", attempts: 1, detail: "Notified the lender about the new request" }]);
+    expect(await listEvents(backend, loanId)).toMatchObject([
+      { status: "sent", attempts: 1, detail: "Notified the lender about the new request" },
+    ]);
   });
 
   it("sends only the fields the notification needs", async () => {

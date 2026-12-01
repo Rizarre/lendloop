@@ -24,15 +24,51 @@ const DEMO_NEIGHBORS: Record<DemoNeighborKey, { name: string; email: string; tru
 };
 
 const DEMO_TOOLS: Record<DemoToolKey, ToolDetails & { owner: DemoNeighborKey }> = {
-  drill: { owner: "rosa", name: "Cordless drill", category: "power_tools", condition: "good", description: "18V, two batteries and a bit set." },
-  ladder: { owner: "rosa", name: "Extension ladder", category: "ladders_and_moving", condition: "fair", description: "Reaches a two-storey gutter." },
-  trimmer: { owner: "rosa", name: "Hedge trimmer", category: "garden", condition: "like_new", description: "Electric, 60 cm blade." },
-  tent: { owner: "ben", name: "4-person tent", category: "camping", condition: "good", description: "Pitches in ten minutes. Footprint included." },
-  mixer: { owner: "ben", name: "Stand mixer", category: "kitchen", condition: "like_new", description: "With dough hook and whisk." },
+  drill: {
+    owner: "rosa",
+    name: "Cordless drill",
+    category: "power_tools",
+    condition: "good",
+    description: "18V, two batteries and a bit set.",
+  },
+  ladder: {
+    owner: "rosa",
+    name: "Extension ladder",
+    category: "ladders_and_moving",
+    condition: "fair",
+    description: "Reaches a two-storey gutter.",
+  },
+  trimmer: {
+    owner: "rosa",
+    name: "Hedge trimmer",
+    category: "garden",
+    condition: "like_new",
+    description: "Electric, 60 cm blade.",
+  },
+  tent: {
+    owner: "ben",
+    name: "4-person tent",
+    category: "camping",
+    condition: "good",
+    description: "Pitches in ten minutes. Footprint included.",
+  },
+  mixer: {
+    owner: "ben",
+    name: "Stand mixer",
+    category: "kitchen",
+    condition: "like_new",
+    description: "With dough hook and whisk.",
+  },
 };
 
 /** Offsets are days from today; the drill loan ended three days ago and was never returned. */
-const DEMO_LOANS: Array<{ tool: DemoToolKey; borrower: DemoNeighborKey; from: number; to: number; status: LoanStatus }> = [
+const DEMO_LOANS: Array<{
+  tool: DemoToolKey;
+  borrower: DemoNeighborKey;
+  from: number;
+  to: number;
+  status: LoanStatus;
+}> = [
   { tool: "drill", borrower: "ben", from: -7, to: -3, status: "approved" },
   { tool: "ladder", borrower: "ana", from: 5, to: 7, status: "requested" },
   { tool: "tent", borrower: "ana", from: -30, to: -27, status: "returned" },

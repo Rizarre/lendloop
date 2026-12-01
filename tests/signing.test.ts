@@ -64,7 +64,10 @@ describe("webhook signatures", () => {
     const secret = generateTestSecret();
     expect(await verify({ secret, signatureHeader: null })).toEqual({ valid: false, reason: "missing_headers" });
     expect(await verify({ secret, timestampHeader: "12:00" })).toEqual({ valid: false, reason: "malformed_timestamp" });
-    expect(await verify({ secret, signatureHeader: "md5=abc" })).toEqual({ valid: false, reason: "malformed_signature" });
+    expect(await verify({ secret, signatureHeader: "md5=abc" })).toEqual({
+      valid: false,
+      reason: "malformed_signature",
+    });
   });
 
   it("matches the node:crypto HMAC the n8n Code nodes compute", async () => {
