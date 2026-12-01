@@ -1,0 +1,30 @@
+# dependencies
+node_modules/
+
+# Next.js
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# environment files: only the .example templates are committed
+.env
+.env.*
+!.env.example
+!*.env.example
+.env.local
+
+# Clerk
+.clerk/
+
+# Convex local deployment data (anonymous/local dev backend)
+.convex/
+
+# n8n data volume if bound to a folder instead of the named volume
+n8n/data/
+
+# test and tooling output
+coverage/
+.vitest/
+npm-debug.log*
+.DS_Store
