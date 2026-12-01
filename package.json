@@ -16,9 +16,17 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check": "npm run typecheck && npm run lint && npm run format:check && npm run test",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm run test && npm run check:workflows",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "check:workflows": "node scripts/check-workflow-secrets.mjs",
+    "seed": "convex run seed:demoData",
+    "n8n:up": "docker compose up -d",
+    "n8n:down": "docker compose down",
+    "n8n:import": "docker compose exec -T n8n n8n import:workflow --separate --input=/workflows",
+    "n8n:publish": "for id in lendloopErrorWf1 lendloopRequest1 lendloopOverdue1; do docker compose exec -T n8n n8n publish:workflow --id=$id || exit 1; done",
+    "n8n:secret": "node scripts/setup-webhook-secret.mjs",
+    "n8n:remind-now": "docker compose exec -T -e N8N_RUNNERS_BROKER_PORT=5681 n8n n8n execute --id=lendloopOverdue1"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.10.11",

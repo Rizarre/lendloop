@@ -1,0 +1,69 @@
+{
+  "id": "lendloopErrorWf1",
+  "name": "LendLoop · Error handler",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Error handler\nSet as the error workflow of the other two LendLoop workflows, so a failed run (after node retries) or a rejected signature is never silent: it lands here as one readable record.\n\nIn production, connect *Format alert* to Slack, email or PagerDuty.",
+        "width": 460,
+        "height": 220,
+        "color": 7
+      },
+      "id": "1a2b3c4d-0000-4000-8000-000000000049",
+      "name": "About this workflow",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -280
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "1a2b3c4d-0000-4000-8000-000000000050",
+      "name": "On workflow error",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// One readable record per failed run. It is kept in this workflow's execution\n// list; in production, send it on to Slack, email or an on-call tool.\nconst { execution, workflow } = $input.first().json;\nconst alert = {\n  workflow: workflow?.name ?? 'unknown workflow',\n  executionId: execution?.id ?? null,\n  executionUrl: execution?.url ?? null,\n  failedNode: execution?.lastNodeExecuted ?? null,\n  message: execution?.error?.message ?? 'Unknown error',\n  at: new Date().toISOString(),\n};\nconsole.error(`[LendLoop] ${alert.workflow} failed at \"${alert.failedNode}\": ${alert.message}`);\nreturn [{ json: alert }];\n"
+      },
+      "id": "1a2b3c4d-0000-4000-8000-000000000051",
+      "name": "Format alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "On workflow error": {
+      "main": [
+        [
+          {
+            "node": "Format alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "tags": [],
+  "active": false
+}

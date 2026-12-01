@@ -1,0 +1,807 @@
+{
+  "id": "lendloopRequest1",
+  "name": "LendLoop · Request notification",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Request notification\nConvex calls this webhook whenever a borrow request is created or changes status.\n\n1. **Verify**: rebuild `<timestamp>.<raw body>`, HMAC it with the shared secret (credential *LendLoop webhook secret*), compare in constant time, reject anything older than 5 minutes. Bad requests get **401** and are raised to the error workflow.\n2. **De-duplicate** on `eventId`, because Convex retries until it gets a 2xx.\n3. **Answer 202**, then route by status and notify the one person who needs to know.\n\nThe mock channel keeps only a masked address. To send real email, add an SMTP credential and enable *Send email (SMTP)*.",
+        "width": 560,
+        "height": 320,
+        "color": 7
+      },
+      "id": "1a2b3c4d-0000-4000-8000-000000000006",
+      "name": "About this workflow",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -340
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lendloop-request-events",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "id": "1a2b3c4d-0000-4000-8000-000000000007",
+      "name": "Webhook: request event",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "6f1d2c3b-4a5e-4f60-8a7b-9c0d1e2f3a4b"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Rebuild the exact string Convex signed: \"<timestamp>.<raw body>\".\n// The raw bytes are used on purpose: re-serialising the parsed JSON could change\n// key order or spacing and break the signature.\nconst item = $input.first();\nconst headers = item.json.headers ?? {};\nconst rawBody = item.binary?.data\n  ? (await this.helpers.getBinaryDataBuffer(0, 'data')).toString('utf8')\n  : '';\nconst timestamp = String(headers['x-lendloop-timestamp'] ?? '');\nconst providedSignature = String(headers['x-lendloop-signature'] ?? '');\n\nreturn [{ json: { timestamp, providedSignature, rawBody, signedContent: `${timestamp}.${rawBody}` } }];\n"
+      },
+      "id": "1a2b3c4d-0000-4000-8000-000000000008",
+      "name": "Prepare signature check",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.signedContent }}",
+        "dataPropertyName": "expectedSignature",
+        "encoding": "hex"
+      },
+      "id": "1a2b3c4d-0000-4000-8000-000000000009",
+      "name": "Expected signature",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ],
+      "credentials": {
+        "crypto": {
+          "id": "lendloopHmacCred",
+          "name": "LendLoop webhook secret"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Accept only a fresh request whose signature matches the shared secret.\n// The expected HMAC comes from the Crypto node, which reads the secret from an\n// n8n credential, so the secret never appears in this code or in the export.\nconst crypto = require('crypto');\n\nconst TOLERANCE_SECONDS = 300;\nconst SIGNATURE_PREFIX = 'sha256=';\nconst { timestamp, providedSignature, expectedSignature, rawBody } = $input.first().json;\n\nfunction rejectionReason() {\n  if (!/^\\d+$/.test(timestamp)) return 'missing_or_malformed_timestamp';\n  const ageSeconds = Math.abs(Date.now() / 1000 - Number(timestamp));\n  if (ageSeconds > TOLERANCE_SECONDS) return 'stale_timestamp';\n  if (!providedSignature.startsWith(SIGNATURE_PREFIX)) return 'malformed_signature';\n  const provided = Buffer.from(providedSignature.slice(SIGNATURE_PREFIX.length), 'utf8');\n  const expected = Buffer.from(expectedSignature, 'utf8');\n  if (provided.length !== expected.length) return 'signature_mismatch';\n  return crypto.timingSafeEqual(provided, expected) ? null : 'signature_mismatch';\n}\n\nconst reason = rejectionReason();\nif (reason) return [{ json: { valid: false, reason } }];\nreturn [{ json: { valid: true, ...JSON.parse(rawBody) } }];\n"
+      },
+      "id": "1a2b3c4d-0000-4000-8000-000000000010",
+      "name": "Verify signature",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c0ffee00-0000-4000-8000-000000000011",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "1a2b3c4d-0000-4000-8000-000000000012",
+      "name": "Signature valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"error\":\"invalid_signature\"}",
+        "options": {
+          "responseCode": 401
+        }
+      },
+      "id": "1a2b3c4d-0000-4000-8000-000000000013",
+      "name": "Reject: 401",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1100,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "errorMessage": "=Rejected a request with an invalid signature ({{ $('Verify signature').item.json.reason }})"
+      },
+      "id": "1a2b3c4d-0000-4000-8000-000000000014",
+      "name": "Raise rejected request",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1320,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Convex retries until n8n answers, so the same event can arrive twice.\n// Remember recent event ids (workflow static data, kept between production runs)\n// and acknowledge a repeat without notifying anyone again.\nconst MAX_REMEMBERED = 500;\nconst memory = $getWorkflowStaticData('global');\nconst seen = memory.seenEventIds ?? [];\nconst event = $input.first().json;\nconst duplicate = seen.includes(event.eventId);\nif (!duplicate) memory.seenEventIds = [...seen, event.eventId].slice(-MAX_REMEMBERED);\n\nreturn [{ json: { ...event, duplicate } }];\n"
+      },
+      "id": "1a2b3c4d-0000-4000-8000-000000000015",
+      "name": "Skip duplicates",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c0ffee00-0000-4000-8000-000000000016",
+              "leftValue": "={{ $json.duplicate }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "1a2b3c4d-0000-4000-8000-000000000017",
+      "name": "Already handled?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1320,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"duplicate\":true}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "1a2b3c4d-0000-4000-8000-000000000018",
+      "name": "Acknowledge duplicate: 200",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1540,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"accepted\":true}",
+        "options": {
+          "responseCode": 202
+        }
+      },
+      "id": "1a2b3c4d-0000-4000-8000-000000000019",
+      "name": "Accept: 202",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1540,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "c0ffee00-0000-4000-8000-000000000001",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "requested",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "requested"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "c0ffee00-0000-4000-8000-000000000002",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "approved",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "approved"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "c0ffee00-0000-4000-8000-000000000003",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "declined",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "declined"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "c0ffee00-0000-4000-8000-000000000004",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "cancelled",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "cancelled"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "c0ffee00-0000-4000-8000-000000000005",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "returned",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "returned"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "none"
+        }
+      },
+      "id": "1a2b3c4d-0000-4000-8000-000000000020",
+      "name": "Route by status",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1760,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5e7a0000-0000-4000-8000-000000000021",
+              "name": "subject",
+              "value": "={{ $json.counterpartName }} wants to borrow your {{ $json.toolName }}",
+              "type": "string"
+            },
+            {
+              "id": "5e7a0000-0000-4000-8000-000000000022",
+              "name": "text",
+              "value": "=Hi {{ $json.recipientName }}, {{ $json.counterpartName }} asked to borrow your {{ $json.toolName }} from {{ $json.startDate }} to {{ $json.endDate }}. Approve or decline it here: {{ $env.LENDLOOP_APP_URL }}/incoming",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "1a2b3c4d-0000-4000-8000-000000000023",
+      "name": "Compose: requested",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1980,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5e7a0000-0000-4000-8000-000000000024",
+              "name": "subject",
+              "value": "=Approved: the {{ $json.toolName }} is yours from {{ $json.startDate }}",
+              "type": "string"
+            },
+            {
+              "id": "5e7a0000-0000-4000-8000-000000000025",
+              "name": "text",
+              "value": "=Hi {{ $json.recipientName }}, {{ $json.counterpartName }} approved your request for the {{ $json.toolName }} from {{ $json.startDate }} to {{ $json.endDate }}. Details: {{ $env.LENDLOOP_APP_URL }}/requests",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "1a2b3c4d-0000-4000-8000-000000000026",
+      "name": "Compose: approved",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1980,
+        150
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5e7a0000-0000-4000-8000-000000000027",
+              "name": "subject",
+              "value": "=Your request for the {{ $json.toolName }} was declined",
+              "type": "string"
+            },
+            {
+              "id": "5e7a0000-0000-4000-8000-000000000028",
+              "name": "text",
+              "value": "=Hi {{ $json.recipientName }}, your request for the {{ $json.toolName }} ({{ $json.startDate }} to {{ $json.endDate }}) was declined. {{ ({ declined_by_lender: 'The lender declined it.', dates_unavailable: 'Those dates were booked by another neighbor.', listing_removed: 'The listing was removed.' })[$json.reason] ?? '' }} Browse other tools: {{ $env.LENDLOOP_APP_URL }}/tools",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "1a2b3c4d-0000-4000-8000-000000000029",
+      "name": "Compose: declined",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1980,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5e7a0000-0000-4000-8000-000000000030",
+              "name": "subject",
+              "value": "={{ $json.counterpartName }} cancelled the request for your {{ $json.toolName }}",
+              "type": "string"
+            },
+            {
+              "id": "5e7a0000-0000-4000-8000-000000000031",
+              "name": "text",
+              "value": "=Hi {{ $json.recipientName }}, {{ $json.counterpartName }} no longer needs your {{ $json.toolName }} for {{ $json.startDate }} to {{ $json.endDate }}. Nothing else to do.",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "1a2b3c4d-0000-4000-8000-000000000032",
+      "name": "Compose: cancelled",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1980,
+        450
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5e7a0000-0000-4000-8000-000000000033",
+              "name": "subject",
+              "value": "=Thanks for returning the {{ $json.toolName }}",
+              "type": "string"
+            },
+            {
+              "id": "5e7a0000-0000-4000-8000-000000000034",
+              "name": "text",
+              "value": "=Hi {{ $json.recipientName }}, {{ $json.counterpartName }} marked the {{ $json.toolName }} as returned. Thanks for borrowing responsibly.",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "1a2b3c4d-0000-4000-8000-000000000035",
+      "name": "Compose: returned",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1980,
+        600
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Mock channel: records the message in the execution log instead of sending it.\n// It uses only what a real email needs, and masks the address in what it keeps.\nfunction maskEmail(email) {\n  if (!email) return '(no email on file)';\n  const [local, domain] = email.split('@');\n  return `${local.slice(0, 1)}***@${domain}`;\n}\n\nconst { eventId, recipientEmail, subject, text } = $json;\nreturn { json: { channel: 'mock-log', eventId, to: maskEmail(recipientEmail), subject, text } };\n"
+      },
+      "id": "1a2b3c4d-0000-4000-8000-000000000036",
+      "name": "Send notification (mock)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2220,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "notifications@lendloop.example",
+        "toEmail": "={{ $json.recipientEmail }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.text }}",
+        "options": {}
+      },
+      "id": "1a2b3c4d-0000-4000-8000-000000000037",
+      "name": "Send email (SMTP)",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        2220,
+        440
+      ],
+      "disabled": true,
+      "notes": "Optional real channel: add an SMTP credential, then enable this node."
+    }
+  ],
+  "connections": {
+    "Webhook: request event": {
+      "main": [
+        [
+          {
+            "node": "Prepare signature check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare signature check": {
+      "main": [
+        [
+          {
+            "node": "Expected signature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Expected signature": {
+      "main": [
+        [
+          {
+            "node": "Verify signature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify signature": {
+      "main": [
+        [
+          {
+            "node": "Signature valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Signature valid?": {
+      "main": [
+        [
+          {
+            "node": "Skip duplicates",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reject: 401",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reject: 401": {
+      "main": [
+        [
+          {
+            "node": "Raise rejected request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip duplicates": {
+      "main": [
+        [
+          {
+            "node": "Already handled?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Already handled?": {
+      "main": [
+        [
+          {
+            "node": "Acknowledge duplicate: 200",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Accept: 202",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Accept: 202": {
+      "main": [
+        [
+          {
+            "node": "Route by status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by status": {
+      "main": [
+        [
+          {
+            "node": "Compose: requested",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Compose: approved",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Compose: declined",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Compose: cancelled",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Compose: returned",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compose: requested": {
+      "main": [
+        [
+          {
+            "node": "Send notification (mock)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send email (SMTP)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compose: approved": {
+      "main": [
+        [
+          {
+            "node": "Send notification (mock)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send email (SMTP)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compose: declined": {
+      "main": [
+        [
+          {
+            "node": "Send notification (mock)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send email (SMTP)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compose: cancelled": {
+      "main": [
+        [
+          {
+            "node": "Send notification (mock)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send email (SMTP)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compose: returned": {
+      "main": [
+        [
+          {
+            "node": "Send notification (mock)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send email (SMTP)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "lendloopErrorWf1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "saveManualExecutions": true,
+    "saveExecutionProgress": false,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "tags": [],
+  "active": false
+}
