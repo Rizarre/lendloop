@@ -33,9 +33,9 @@ export function IncomingRequests() {
         renderLoan={renderLoan}
       />
       <LoanSection
-        title="Out on loan"
+        title="Approved and out on loan"
         loans={sections.active}
-        emptyText="Nothing of yours is out."
+        emptyText="Nothing approved or out right now."
         renderLoan={renderLoan}
       />
       <LoanSection title="History" loans={sections.history} emptyText="No past loans yet." renderLoan={renderLoan} />

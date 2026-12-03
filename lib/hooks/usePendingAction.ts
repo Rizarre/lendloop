@@ -27,5 +27,6 @@ export function usePendingAction<Args, Result>(action: (args: Args) => Promise<R
     },
     [action],
   );
-  return { run, isPending, error };
+  const clearError = useCallback(() => setError(null), []);
+  return { run, isPending, error, clearError };
 }

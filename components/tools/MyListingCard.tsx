@@ -22,8 +22,20 @@ export function MyListingCard({ tool }: { tool: MyToolView }) {
   const details = pickDetails(tool);
   const actionError = updateTool.error ?? removeTool.error;
 
+  // Each action clears the other's message, so a refused delete doesn't linger after a successful unlist.
   async function saveEdits(edited: ToolDetails) {
+    removeTool.clearError();
     if (await updateTool.run({ toolId: tool._id, isListed: tool.isListed, ...edited })) setIsEditing(false);
+  }
+
+  async function toggleListed() {
+    removeTool.clearError();
+    await updateTool.run({ toolId: tool._id, isListed: !tool.isListed, ...details });
+  }
+
+  async function deleteListing() {
+    updateTool.clearError();
+    await removeTool.run({ toolId: tool._id });
   }
 
   if (isEditing) {
@@ -61,18 +73,14 @@ export function MyListingCard({ tool }: { tool: MyToolView }) {
         <Button variant="secondary" onClick={() => setIsEditing(true)}>
           Edit
         </Button>
-        <Button
-          variant="secondary"
-          isPending={updateTool.isPending}
-          onClick={() => updateTool.run({ toolId: tool._id, isListed: !tool.isListed, ...details })}
-        >
+        <Button variant="secondary" isPending={updateTool.isPending} onClick={toggleListed}>
           {tool.isListed ? "Unlist" : "List again"}
         </Button>
         <ConfirmButton
           label="Delete"
           confirmLabel="Delete for good"
           isPending={removeTool.isPending}
-          onConfirm={() => removeTool.run({ toolId: tool._id })}
+          onConfirm={deleteListing}
         />
       </div>
     </Card>

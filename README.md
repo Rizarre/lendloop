@@ -316,8 +316,13 @@ most recent events are shown. Users see the activity of their own loans only, an
 
 ```bash
 npm run check     # typecheck (app + convex), eslint, prettier, vitest, workflow secret check
-npm run build     # needs NEXT_PUBLIC_CONVEX_URL in .env.local
+npm run build     # needs NEXT_PUBLIC_CONVEX_URL and NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY in .env.local
 ```
+
+Every push to `main` and every pull request runs the same two commands in GitHub Actions
+(`.github/workflows/ci.yml`), with placeholder values for the two public settings and no secrets, and
+then validates `docker-compose.yml`. There is no deploy step: nothing is hosted yet (see the production
+note).
 
 84 tests, with Vitest and `convex-test` against the real schema and functions:
 
@@ -335,6 +340,15 @@ forged, an unsigned and a stale request each got `401` and ran the error workflo
 was acknowledged as a duplicate. Approve, decline, cancel and return were each notified. The reminder
 run marked the overdue loan, and a second run found nothing to do. Convex retried while n8n was
 stopped and delivered once it was back.
+
+Checked again through the browser with a real Clerk sign-in: listing, editing, unlisting and deleting a
+tool (refused while a loan is approved), requesting, approving (the clashing request was declined
+automatically), marking returned, cancelling, the admin page, and the overdue reminder. Member pages
+redirect a signed-out visitor to sign-in.
+
+Not covered by automated tests: the React components and the browser flows. The rules they call are
+all tested on the server, which is where they are enforced; a small Playwright suite over the main
+flows is the next test I'd add.
 
 ## Production note: what I'd change
 
@@ -363,5 +377,6 @@ stopped and delivered once it was back.
   `failed` or when the daily run doesn't happen. Stream the Convex logs somewhere.
 - **Retention.** Delete automation events and n8n executions after a set period, and export or erase a
   user's data on request.
-- **CI and end-to-end tests.** Run `npm run check` and the build on every pull request, plus
-  Playwright tests that sign in with Clerk's test mode.
+- **End-to-end tests and a deploy step.** CI already runs `npm run check` and the build on every pull
+  request. Add Playwright tests that sign in with Clerk's test mode, and deploy from `main` once the
+  app is hosted.

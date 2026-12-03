@@ -3,4 +3,6 @@ export interface PendingAction<Args> {
   run: (args: Args) => Promise<boolean>;
   isPending: boolean;
   error: string | null;
+  /** Drops a message that a later action has made stale. */
+  clearError: () => void;
 }

@@ -30,9 +30,9 @@ export function MyRequests() {
         renderLoan={renderLoan}
       />
       <LoanSection
-        title="Borrowing"
+        title="Approved and borrowing"
         loans={sections.active}
-        emptyText="Nothing borrowed right now."
+        emptyText="Nothing approved or borrowed right now."
         renderLoan={renderLoan}
       />
       <LoanSection title="History" loans={sections.history} emptyText="No past loans yet." renderLoan={renderLoan} />
