@@ -6,6 +6,10 @@ A tool-lending board for a neighborhood. Neighbors list the tools they own, othe
 for a few days, and the owner approves or declines. Notifications and daily overdue reminders run
 through n8n. Every message between Convex and n8n is signed.
 
+![The Browse tools page on a desktop screen: a search field, category chips, a sort menu and a grid of tool photo cards, with the navigation rail on the left](docs/screenshots/browse-desktop.png)
+
+_The browse page with the demo data from `npm run seed`. Photo credits: `seed/photos/CREDITS.md`._
+
 Stack: Next.js 16 (App Router) · Clerk · Convex · n8n (self-hosted with Docker) · TypeScript (strict) · Tailwind.
 
 - [What it does](#what-it-does)
