@@ -36,7 +36,12 @@ export const setRole = internalMutation({
       .query("users")
       .withIndex("by_email", (q) => q.eq("email", email))
       .unique();
-    if (!user) throw new Error(`No user with email ${email} has signed in yet.`);
+    if (!user) {
+      throw new Error(
+        `No user with email ${email} has signed in yet. If they have, the Clerk session token is missing ` +
+          `its "email" claim: see "2. Clerk" in the README.`,
+      );
+    }
     await ctx.db.patch(user._id, { role });
     return `${user.name} is now ${role}.`;
   },

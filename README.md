@@ -48,11 +48,24 @@ Convex and Convex to reach n8n on your machine, use a local deployment** (pick "
 
 ### 2. Clerk
 
-1. In the Clerk dashboard, create an application, then activate the **Convex integration** (or create a
-   JWT template named `convex`). Copy the **Frontend API URL**.
-2. Add the two API keys to `.env.local` (names in `.env.example`):
+1. In the Clerk dashboard, create an application, then activate the **Convex integration**
+   (https://dashboard.clerk.com/apps/setup/convex). Copy the **Frontend API URL** it shows.
+2. Add the name and email claims to the session token. The integration's token carries only the `aud`
+   claim, so without this step every neighbor is stored as "Neighbor" with no email: notifications have
+   no address and `users:setRole` cannot find anyone. In **Configure → Sessions → Customize session
+   token**, set the claims to:
+   ```json
+   {
+     "aud": "convex",
+     "name": "{{user.full_name}}",
+     "email": "{{user.primary_email_address}}"
+   }
+   ```
+   These are the only two personal fields LendLoop reads from the token. (A legacy JWT template named
+   `convex` also works and already includes both.)
+3. Add the two API keys to `.env.local` (names in `.env.example`):
    `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY`.
-3. Tell Convex which issuer to trust:
+4. Tell Convex which issuer to trust:
    ```bash
    npx convex env set CLERK_JWT_ISSUER_DOMAIN https://<your-app>.clerk.accounts.dev
    ```

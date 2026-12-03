@@ -30,7 +30,12 @@ export default function HomePage() {
         <h2 id="available-heading" className="text-lg font-semibold">
           Available right now
         </h2>
-        <p className="mb-4 text-sm text-stone-600">Sign in to see who is lending and to ask for dates.</p>
+        <Show when="signed-out">
+          <p className="mb-4 text-sm text-stone-600">Sign in to see who is lending and to ask for dates.</p>
+        </Show>
+        <Show when="signed-in">
+          <p className="mb-4 text-sm text-stone-600">Browse the tools to see who is lending and to ask for dates.</p>
+        </Show>
         <PublicToolList />
       </section>
     </main>

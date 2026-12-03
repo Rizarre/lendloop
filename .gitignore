@@ -6,6 +6,8 @@ node_modules/
 out/
 next-env.d.ts
 *.tsbuildinfo
+# written by `next dev` on every start
+AGENTS.md
 
 # environment files: only the .example templates are committed
 .env
