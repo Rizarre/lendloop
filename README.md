@@ -14,19 +14,21 @@ Stack: Next.js 16 (App Router) · Clerk · Convex · n8n (self-hosted with Docke
 - [Architecture](#architecture)
 - [Access control](#access-control)
 - [Automations (n8n)](#automations-n8n)
+- [Design](#design)
 - [Security and data minimization](#security-and-data-minimization)
 - [Testing](#testing)
 - [Production note: what I'd change](#production-note-what-id-change)
 
 ## What it does
 
-| Who            | Can                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Anyone         | See the tagline and the tools available today: **name and category only**. Sign in with Clerk.                                                                                                                                                                                                                                                                                                                                                    |
-| Signed-in user | List a tool (name, category, condition, short description). Edit, hide or delete **their own** listings. Browse every tool with its availability and filter by category. Ask to borrow a tool for a date range. Approve or decline requests for their own tools. Mark a loan returned. Cancel their own request. See _My listings_, _My requests_ and _Incoming requests_, each loan with its automation activity ("Reminder sent · 2 days ago"). |
-| Admin          | Remove any listing, see every loan, mark a lender **Trusted Lender**.                                                                                                                                                                                                                                                                                                                                                                             |
+| Who            | Can                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Anyone         | See the tagline and the tools available today: **name and category only**. Sign in with Clerk.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Signed-in user | List a tool (name, category, condition, short description, **one optional photo**). Edit, hide or delete **their own** listings. Browse every tool as a photo card with its availability: **search** by tool, category or neighbor, filter with **category chips**, and **sort** (available first, newest, name). Open a tool in a dialog that shows its booked days on a four-week strip, and ask to borrow it for a date range. Approve or decline requests for their own tools. Mark a loan returned. Cancel their own request. See _My listings_, _My requests_ and _Incoming requests_, each loan with its automation activity ("Reminder sent · 2 days ago"). |
+| Admin          | Remove any listing, see every loan, mark a lender **Trusted Lender**.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 
-The pages are `/` (public), `/tools`, `/listings`, `/requests`, `/incoming` and `/admin`.
+The pages are `/` (public), `/tools`, `/listings`, `/requests`, `/incoming` and `/admin`. A tool opens in a
+dialog over the grid at `/tools?tool=<id>`, so the link can be shared and the Back button closes it.
 
 ## Running it locally
 
@@ -100,8 +102,8 @@ Sign in, then make yourself an admin. There is deliberately no way to do this fr
 npx convex run users:setRole '{"email":"you@example.com","role":"admin"}'
 ```
 
-Optional demo data: `npm run seed` adds three demo neighbors (they can never sign in), five tools and
-an overdue loan. `npm run n8n:remind-now` runs the daily reminder workflow immediately instead of
+Optional demo data: `npm run seed` adds three demo neighbors (they can never sign in), five tools with
+photos and an overdue loan. The photos are free-licence images, credited in `seed/photos/CREDITS.md`. `npm run n8n:remind-now` runs the daily reminder workflow immediately instead of
 waiting for 09:00.
 
 Stop n8n with `npm run n8n:down`. Add `-v` to the underlying `docker compose down` to delete its data.
@@ -165,13 +167,16 @@ flowchart LR
 ```
 app/                 Pages. (member)/ holds the signed-in pages behind one layout and an AccountGate.
 components/<domain>/ tools, loans, admin, auth, layout, and ui for the shared building blocks.
-lib/                 Front-end helpers: env, error messages, formatting, routes, hooks.
+lib/                 Front-end helpers: env, error messages, formatting, routes, hooks, and the pure
+                     search, sort, calendar and photo-preparation functions the screens use.
 proxy.ts             Clerk: sends signed-out visitors on member pages to sign in (UX only).
 convex/*.ts          The registered functions. Thin: check access, call the model, return a view.
 convex/model/<domain>/ Business logic per domain: users, tools, loans, automation, auth.
 convex/lib/          Shared, framework-free helpers: HMAC signing, ISO dates, domain errors.
 n8n/workflows/       The exported workflows. docker-compose.yml runs n8n.
-scripts/             Install the shared secret, clean workflow exports, check exports for secrets.
+scripts/             Install the shared secret, clean workflow exports, check exports for secrets,
+                     upload the demo photos.
+seed/photos/         The five demo photos and their credits.
 tests/               Vitest and convex-test.
 ```
 
@@ -183,9 +188,31 @@ uses them.
 | Table              | Holds                                                                                         | Notes                                                                               |
 | ------------------ | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | `users`            | Clerk `tokenIdentifier`, display name, email, `role`, `trustedLender`                         | Upserted from the Clerk identity at sign-in. The role is never read from the token. |
-| `tools`            | Owner, name, category, condition, description, `isListed`                                     | Availability is worked out from approved loans when read. It is never stored.       |
+| `tools`            | Owner, name, category, condition, description, `isListed`, optional `photoId`                 | Availability is worked out from approved loans when read. It is never stored.       |
 | `loans`            | Tool, lender, borrower, `startDate`/`endDate` (ISO dates, inclusive), status                  | Keeps a copy of the tool name so history survives a renamed or removed listing.     |
 | `automationEvents` | Loan, kind, status (`pending`/`retrying`/`sent`/`failed`), `idempotencyKey`, attempts, detail | One row per logical event. Retries update the row and never add another.            |
+
+### Photos
+
+A photo is one file in Convex file storage, referenced by `tools.photoId`.
+
+1. The browser decodes the chosen JPEG, PNG or WebP (up to 10 MB), scales it to at most 1600 px on its long
+   edge and re-encodes it as a JPEG. Re-encoding drops everything except the pixels, so the camera's location
+   and device data never leave the device.
+2. `tools:generatePhotoUploadUrl` (signed-in users only) returns a short-lived upload address, and the browser
+   posts the JPEG to it.
+3. `tools:create`, or `tools:setPhoto` for an existing listing, attaches the file after checking on the server
+   that it exists, is declared as a JPEG, is at most 2 MB, and is not already another listing's photo. Only the
+   listing's owner can attach, replace or remove a photo.
+4. The file is deleted when the photo is replaced or removed and when the listing is deleted, by its owner or
+   by an admin. A daily Convex cron deletes uploads older than 24 hours that no listing claimed.
+
+### Browsing
+
+`tools:browse` is one live subscription to the listed tools. Search, the category filter and the sort order are
+pure functions in `lib/tools/`, applied in the browser, so typing never waits on the network and the logic is
+tested without a backend. That fits a neighborhood (the list is capped at 200); the production note covers what
+changes beyond that.
 
 ### Loan lifecycle
 
@@ -288,10 +315,26 @@ the event's detail. For example, "Notification sent · 3 minutes ago: Notified t
 request", "Reminder sent · 2 days ago" or "Notification retrying: Attempt 1 of 5 failed…". The three
 most recent events are shown. Users see the activity of their own loans only, and admins see all of it.
 
+## Design
+
+The interface follows two widely used products for layout and flow, with LendLoop's own name, colors, type,
+wording, images and code. The browse page (a search field, category chips with icons, a grid of photo cards)
+follows Airbnb's. The app frame (a left rail with icons and the signed-in person at the bottom, a tab bar on
+phones) follows Instagram's. Nothing else is taken from either: no logo, color, text, image or code.
+
+The design system is small and written down in `DESIGN.md`: one accent (forest green) on a cool off-white
+ground, one typeface (Figtree), one icon family (Phosphor), pill controls and 16px panels. Every screen has its
+loading, empty and error state. `PRODUCT.md` records who the app is for and how it should sound.
+
 ## Security and data minimization
 
-- **Public page:** `tools:listPublic` builds `{name, category}` on the server, so the owner, the ids and
-  the description never reach a signed-out browser.
+- **Public page:** `tools:listPublic` builds `{name, category}` on the server, so the owner, the ids, the
+  description and the photo never reach a signed-out browser.
+- **Photos carry no hidden data.** The browser re-encodes every photo before upload, which removes location
+  and device metadata. The server accepts only a JPEG of at most 2 MB, refuses a file that another listing
+  already shows, and deletes the file with its listing. Two limits to be plain about: the type check trusts
+  the upload's declared content type and does not inspect the bytes, and a photo's address is an unguessable
+  link that needs no sign-in once someone has it.
 - **Emails never reach another user.** No client view contains an email. Admins see names, roles and
   listing counts, with no contact details. Emails leave Convex only in the two n8n payloads, and only the
   recipient's own email.
@@ -324,7 +367,7 @@ Every push to `main` and every pull request runs the same two commands in GitHub
 then validates `docker-compose.yml`. There is no deploy step: nothing is hosted yet (see the production
 note).
 
-84 tests, with Vitest and `convex-test` against the real schema and functions:
+129 tests, with Vitest and `convex-test` against the real schema and functions:
 
 | File                           | Covers                                                                                                                                                                                 |
 | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -334,6 +377,10 @@ note).
 | `rbac.test.ts`                 | Every function as a stranger, owner, participant and admin; the public query's fields                                                                                                  |
 | `requestNotifications.test.ts` | One event per change, the payload's exact fields and recipient, the signed body, retry with backoff, no retry on a rejected request, give-up after 5 attempts, missing or short secret |
 | `overdueReminders.test.ts`     | Overdue selection (boundary day, returned loans, already reminded), signed HTTP endpoints, idempotent write-back, rejections                                                           |
+| `toolPhotos.test.ts`           | Attaching a photo; refusing a wrong type, an oversized file, a missing file and another listing's photo; replace and remove; owner only; deletion with the listing; the daily clean-up |
+| `browseTools.test.ts`          | Search across name, description, category and lender (case and accents ignored, every word must match), the category filter with counts, the three sort orders                         |
+| `availabilityCalendar.test.ts` | The four-week strip: booked days, today, the chosen dates, and detecting a clash                                                                                                       |
+| `photoGeometry.test.ts`        | Scaling a photo to the size cap without changing its proportions                                                                                                                       |
 
 Also checked by hand against a local Convex backend and n8n 3.4.1. A real request was notified. A
 forged, an unsigned and a stale request each got `401` and ran the error workflow. A redelivered event
@@ -345,6 +392,14 @@ Checked again through the browser with a real Clerk sign-in: listing, editing, u
 tool (refused while a loan is approved), requesting, approving (the clashing request was declined
 automatically), marking returned, cancelling, the admin page, and the overdue reminder. Member pages
 redirect a signed-out visitor to sign-in.
+
+Checked a third time after the redesign, at desktop and phone widths: search, chips, sort, the empty result,
+the tool dialog (opened by click and by link, closed with Esc, the close button, the backdrop and the Back
+button, and a link to a tool that no longer exists), a date clash on the strip, sending a request, and listing
+a tool with a photo. A test JPEG carrying a location block and a sideways orientation tag was uploaded through
+the form: the stored file had no metadata and was upright. A PNG with transparency was flattened onto white, an
+SVG was refused in the form, a replaced photo's old file returned 404, and the signed-out page contained no
+image and no lender name.
 
 Not covered by automated tests: the React components and the browser flows. The rules they call are
 all tested on the server, which is where they are enforced; a small Playwright suite over the main
@@ -371,8 +426,13 @@ flows is the next test I'd add.
   svix. A deleted account should be anonymized, not only updated at its next sign-in.
 - **Moderation and audit.** Soft-delete listings, show the owner the reason for an admin removal, and
   log admin actions.
-- **Limits and scale.** Paginate the browse and admin lists (capped at 200 and 100 today), add search,
-  and rate-limit request creation per user.
+- **Limits and scale.** Search and sorting run in the browser over one list capped at 200 tools. Beyond a
+  neighborhood, move search to a Convex search index and paginate the browse and admin lists (the admin
+  list is capped at 100). Rate-limit request creation per user.
+- **Photos.** Check the file's actual bytes on the server (or re-encode there) instead of trusting the
+  declared type, rate-limit upload addresses per user, serve resized versions through an image CDN, and
+  add a way to report a photo. Allow more than one photo per tool.
+- **Dark theme.** The colors are tokens already; a dark set is the remaining work.
 - **Alerting.** The error workflow should post to Slack or PagerDuty. Alert when an event ends
   `failed` or when the daily run doesn't happen. Stream the Convex logs somewhere.
 - **Retention.** Delete automation events and n8n executions after a set period, and export or erase a
