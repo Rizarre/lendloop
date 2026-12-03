@@ -1,44 +1,47 @@
 "use client";
 
-import { useState } from "react";
-import { BorrowRequestForm } from "@/components/loans/BorrowRequestForm";
-import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
+import type { MouseEvent } from "react";
+import { TOOL_CATEGORY_LABELS, TOOL_CONDITION_LABELS } from "@/convex/model/tools/catalog";
 import type { BrowseToolView } from "@/convex/model/tools/types";
-import { formatDateRange } from "@/lib/format/dates";
 import { AvailabilityBadge } from "./AvailabilityBadge";
-import { ToolSummary } from "./ToolSummary";
-import { TrustedLenderBadge } from "./TrustedLenderBadge";
+import { LenderLine } from "./LenderLine";
+import { ToolPhoto } from "./ToolPhoto";
 
-export function BrowseToolCard({ tool }: { tool: BrowseToolView }) {
-  const [isRequesting, setIsRequesting] = useState(false);
+interface BrowseToolCardProps {
+  tool: BrowseToolView;
+  /** The address that opens this tool's dialog, so the card is a real link. */
+  href: string;
+  onOpen: () => void;
+}
+
+export function BrowseToolCard({ tool, href, onOpen }: BrowseToolCardProps) {
+  // Ctrl, Cmd or middle click keep the browser's own "open in a new tab".
+  function openInPlace(event: MouseEvent<HTMLAnchorElement>) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+    event.preventDefault();
+    onOpen();
+  }
+
   return (
-    <Card className="flex h-full flex-col gap-3">
-      <div className="flex items-start justify-between gap-3">
-        <ToolSummary tool={tool} />
-        <AvailabilityBadge availability={tool.availability} />
+    <a href={href} onClick={openInPlace} className="group flex flex-col gap-3 rounded-2xl outline-offset-4">
+      <div className="relative aspect-4/3 overflow-hidden rounded-2xl bg-sunken">
+        <ToolPhoto
+          photoUrl={tool.photoUrl}
+          alt=""
+          category={tool.category}
+          className="size-full transition-transform duration-300 ease-out-expo group-hover:scale-105 motion-reduce:transition-none"
+        />
+        <div className="absolute left-3 top-3">
+          <AvailabilityBadge availability={tool.availability} />
+        </div>
       </div>
-      <div className="flex flex-wrap items-center gap-2 text-sm text-stone-600">
-        <span>Lent by {tool.isMine ? "you" : tool.owner.name}</span>
-        {tool.owner.trustedLender && <TrustedLenderBadge />}
-      </div>
-      {tool.bookedRanges.length > 0 && (
-        <p className="text-xs text-stone-500">
-          Booked: {tool.bookedRanges.map((range) => formatDateRange(range.startDate, range.endDate)).join(", ")}
+      <div className="flex flex-col gap-1 px-1">
+        <h3 className="truncate font-semibold text-ink group-hover:underline">{tool.name}</h3>
+        <p className="text-sm text-ink-subtle">
+          {TOOL_CATEGORY_LABELS[tool.category]} · {TOOL_CONDITION_LABELS[tool.condition]}
         </p>
-      )}
-      <div className="mt-auto">
-        {tool.isMine && <Badge>Your listing</Badge>}
-        {!tool.isMine && !isRequesting && (
-          <Button variant="secondary" onClick={() => setIsRequesting(true)}>
-            Request to borrow
-          </Button>
-        )}
-        {!tool.isMine && isRequesting && (
-          <BorrowRequestForm toolId={tool._id} lenderName={tool.owner.name} onDone={() => setIsRequesting(false)} />
-        )}
+        <LenderLine tool={tool} />
       </div>
-    </Card>
+    </a>
   );
 }

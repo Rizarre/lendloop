@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery } from "convex/react";
 import { TrustedLenderBadge } from "@/components/tools/TrustedLenderBadge";
+import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { ErrorNotice, LoadingState } from "@/components/ui/StatusMessages";
@@ -13,7 +14,7 @@ import { AdminSection, ROW_CLASSES } from "./AdminSection";
 export function AdminLenders() {
   const users = useQuery(api.admin.listUsers);
   return (
-    <AdminSection title="Neighbors">
+    <AdminSection title="Neighbors" count={users?.length}>
       {users === undefined && <LoadingState />}
       <ul>
         {users?.map((user) => (
@@ -28,15 +29,18 @@ function NeighborRow({ user }: { user: AdminUserView }) {
   const setTrusted = usePendingAction(useMutation(api.admin.setTrustedLender));
   return (
     <li className={ROW_CLASSES}>
-      <div>
-        <p className="flex flex-wrap items-center gap-2 font-medium">
-          {user.name} {user.role === "admin" && <Badge tone="blue">Admin</Badge>}{" "}
-          {user.trustedLender && <TrustedLenderBadge />}
-        </p>
-        <p className="text-sm text-stone-500">
-          {user.listingCount} listing{user.listingCount === 1 ? "" : "s"}
-        </p>
-        {setTrusted.error && <ErrorNotice message={setTrusted.error} />}
+      <div className="flex min-w-0 items-center gap-3">
+        <Avatar name={user.name} size="medium" />
+        <div className="min-w-0">
+          <p className="flex flex-wrap items-center gap-2 font-semibold">
+            {user.name} {user.role === "admin" && <Badge tone="info">Admin</Badge>}
+            {user.trustedLender && <TrustedLenderBadge />}
+          </p>
+          <p className="text-sm text-ink-muted">
+            {user.listingCount} listing{user.listingCount === 1 ? "" : "s"}
+          </p>
+          {setTrusted.error && <ErrorNotice message={setTrusted.error} />}
+        </div>
       </div>
       <Button
         variant="secondary"

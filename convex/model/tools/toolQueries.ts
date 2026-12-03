@@ -5,14 +5,12 @@ import { listApprovedLoans } from "../loans/loanQueries";
 import { deriveAvailability } from "./availability";
 import { BROWSE_TOOL_LIMIT, PUBLIC_TOOL_LIMIT } from "./catalog";
 import { toPublicToolView } from "./toolViews";
-import type { PublicToolView, ToolCategory } from "./types";
+import type { PublicToolView } from "./types";
 
-export async function listListedTools(ctx: QueryCtx, category: ToolCategory | undefined): Promise<Doc<"tools">[]> {
+export async function listListedTools(ctx: QueryCtx): Promise<Doc<"tools">[]> {
   return await ctx.db
     .query("tools")
-    .withIndex("by_listed_and_category", (q) =>
-      category ? q.eq("isListed", true).eq("category", category) : q.eq("isListed", true),
-    )
+    .withIndex("by_listed_and_category", (q) => q.eq("isListed", true))
     .take(BROWSE_TOOL_LIMIT);
 }
 

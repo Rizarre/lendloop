@@ -20,7 +20,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check:workflows": "node scripts/check-workflow-secrets.mjs",
-    "seed": "convex run seed:demoData",
+    "seed": "convex run seed:demoData && node scripts/seed-demo-photos.mjs",
     "n8n:up": "docker compose up -d",
     "n8n:down": "docker compose down",
     "n8n:import": "docker compose exec -T n8n n8n import:workflow --separate --input=/workflows",
@@ -30,6 +30,7 @@
   },
   "dependencies": {
     "@clerk/nextjs": "^7.10.11",
+    "@phosphor-icons/react": "^2.1.10",
     "convex": "^1.51.0",
     "next": "^16.4.6",
     "react": "^19.3.1",

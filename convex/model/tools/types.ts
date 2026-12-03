@@ -30,6 +30,8 @@ export interface OwnerSummary {
 
 export interface BrowseToolView extends ToolDetails {
   _id: Id<"tools">;
+  photoUrl: string | null;
+  listedAt: number;
   owner: OwnerSummary;
   isMine: boolean;
   availability: ToolAvailability;
@@ -38,6 +40,7 @@ export interface BrowseToolView extends ToolDetails {
 
 export interface MyToolView extends ToolDetails {
   _id: Id<"tools">;
+  photoUrl: string | null;
   isListed: boolean;
   availability: ToolAvailability;
   openRequestCount: number;
@@ -47,6 +50,7 @@ export interface AdminToolView {
   _id: Id<"tools">;
   name: string;
   category: ToolCategory;
+  photoUrl: string | null;
   isListed: boolean;
   owner: OwnerSummary;
 }

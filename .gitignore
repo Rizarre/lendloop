@@ -30,3 +30,7 @@ coverage/
 .vitest/
 npm-debug.log*
 .DS_Store
+
+# design tooling working files and browser test output
+.impeccable/
+.playwright-mcp/

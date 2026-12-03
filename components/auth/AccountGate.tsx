@@ -18,10 +18,19 @@ export function AccountGate({ children }: { children: ReactNode }) {
   const { isSignedIn } = useAuth();
   const { isLoading, isAuthenticated } = useConvexAuth();
   const { isStored, error } = useStoreUser(isAuthenticated);
-  if (error) return <ErrorNotice message={error} />;
-  if (isSignedIn && !isLoading && !isAuthenticated) return <ErrorNotice message={CONVEX_REJECTED_SESSION} />;
-  if (!isStored) return <LoadingState label="Loading your account…" />;
+  if (error) return <GateMessage>{<ErrorNotice message={error} />}</GateMessage>;
+  if (isSignedIn && !isLoading && !isAuthenticated) {
+    return <GateMessage>{<ErrorNotice message={CONVEX_REJECTED_SESSION} />}</GateMessage>;
+  }
+  // Also true for the moment after signing out, so no member query runs without a session.
+  if (!isAuthenticated || !isStored) {
+    return <GateMessage>{<LoadingState label="Loading your account…" />}</GateMessage>;
+  }
   return children;
+}
+
+function GateMessage({ children }: { children: ReactNode }) {
+  return <main className="mx-auto grid min-h-dvh max-w-md place-items-center px-4">{children}</main>;
 }
 
 function useStoreUser(isAuthenticated: boolean): { isStored: boolean; error: string | null } {

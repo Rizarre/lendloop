@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes } from "react";
 
-export type ButtonVariant = "primary" | "secondary" | "danger" | "ghost";
+export type ButtonVariant = "primary" | "secondary" | "danger" | "ghost" | "inverse";
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
@@ -8,13 +8,15 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const BASE_CLASSES =
-  "inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-[background-color,border-color,color,scale] duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-55 aria-busy:cursor-progress";
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary: "bg-brand-700 text-white hover:bg-brand-800",
-  secondary: "border border-stone-300 bg-white text-stone-800 hover:bg-stone-100",
-  danger: "border border-red-200 bg-white text-red-700 hover:bg-red-50",
-  ghost: "text-stone-600 hover:bg-stone-100 hover:text-stone-900",
+  primary: "bg-forest-700 text-white hover:bg-forest-800",
+  secondary: "border border-line-strong bg-surface text-ink hover:border-ink-subtle hover:bg-canvas",
+  danger: "border border-red-200 bg-surface text-red-700 hover:border-red-300 hover:bg-red-50",
+  ghost: "text-ink-muted hover:bg-sunken hover:text-ink",
+  // For the dark green band on the public page.
+  inverse: "bg-white text-forest-900 hover:bg-forest-100",
 };
 
 /** Shared with ButtonLink so a link that acts as a call to action looks like a button. */

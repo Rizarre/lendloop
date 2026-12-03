@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
 import { AccountGate } from "@/components/auth/AccountGate";
-import { MemberNav } from "@/components/layout/MemberNav";
+import { AppShell } from "@/components/layout/AppShell";
 
+// The gate sits outside the frame: the rail reads the neighbor's requests, which needs their account to exist.
 export default function MemberLayout({ children }: { children: ReactNode }) {
   return (
-    <main className="mx-auto max-w-5xl px-4 py-8">
-      <MemberNav />
-      <AccountGate>{children}</AccountGate>
-    </main>
+    <AccountGate>
+      <AppShell>{children}</AppShell>
+    </AccountGate>
   );
 }

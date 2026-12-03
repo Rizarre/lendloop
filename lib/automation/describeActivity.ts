@@ -18,9 +18,9 @@ const LABELS: Record<AutomationKind, Record<AutomationStatus, string>> = {
 
 const TONES: Record<AutomationStatus, BadgeTone> = {
   pending: "neutral",
-  retrying: "amber",
-  sent: "green",
-  failed: "red",
+  retrying: "caution",
+  sent: "positive",
+  failed: "critical",
 };
 
 export function activityLabel(activity: AutomationActivityView): string {

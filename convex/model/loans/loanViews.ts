@@ -2,6 +2,7 @@ import type { Doc } from "../../_generated/dataModel";
 import type { QueryCtx } from "../../_generated/server";
 import type { IsoDate } from "../../lib/dates/types";
 import { listRecentActivity } from "../automation/events";
+import { photoUrlOfTool } from "../tools/toolPhotos";
 import { createUserLookup, type UserLookup } from "../users/userLookup";
 import type { LoanView } from "./types";
 
@@ -20,15 +21,17 @@ async function toLoanView(
   lookupUser: UserLookup,
   today: IsoDate,
 ): Promise<LoanView> {
-  const [lender, borrower, activity] = await Promise.all([
+  const [lender, borrower, activity, toolPhotoUrl] = await Promise.all([
     lookupUser(loan.lenderId),
     lookupUser(loan.borrowerId),
     listRecentActivity(ctx, loan._id),
+    photoUrlOfTool(ctx, loan.toolId),
   ]);
   return {
     _id: loan._id,
     toolId: loan.toolId,
     toolName: loan.toolName,
+    toolPhotoUrl,
     status: loan.status,
     startDate: loan.startDate,
     endDate: loan.endDate,

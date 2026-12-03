@@ -1,12 +1,13 @@
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { internalMutation, mutation, query } from "./_generated/server";
 import { todayUtc } from "./lib/dates/isoDates";
 import { requireToolOwner, requireUser } from "./model/auth/authorization";
 import { normalizeToolDetails } from "./model/tools/toolDetails";
 import { listAvailablePublicTools, listListedTools } from "./model/tools/toolQueries";
+import { assertPhotoUsable, clearToolPhoto, setToolPhoto, sweepUnclaimedPhotos } from "./model/tools/toolPhotos";
 import { removeTool } from "./model/tools/toolRemoval";
 import { toBrowseToolView, toMyToolView } from "./model/tools/toolViews";
-import { toolCategoryValidator, toolDetailsValidator } from "./model/tools/validators";
+import { toolDetailsValidator } from "./model/tools/validators";
 import { createUserLookup } from "./model/users/userLookup";
 
 /** Public, no sign-in: only the name and category of tools that are free today. */
@@ -15,11 +16,12 @@ export const listPublic = query({
   handler: async (ctx) => await listAvailablePublicTools(ctx, todayUtc(Date.now())),
 });
 
+/** Every listed tool in one live list; the browser searches, filters and sorts it. */
 export const browse = query({
-  args: { category: v.optional(toolCategoryValidator) },
-  handler: async (ctx, { category }) => {
+  args: {},
+  handler: async (ctx) => {
     const viewer = await requireUser(ctx);
-    const tools = await listListedTools(ctx, category);
+    const tools = await listListedTools(ctx);
     const lookupUser = createUserLookup(ctx);
     const today = todayUtc(Date.now());
     return await Promise.all(tools.map((tool) => toBrowseToolView(ctx, tool, viewer._id, lookupUser, today)));
@@ -40,10 +42,12 @@ export const listMine = query({
 });
 
 export const create = mutation({
-  args: toolDetailsValidator,
-  handler: async (ctx, details) => {
+  args: { ...toolDetailsValidator, photoId: v.optional(v.id("_storage")) },
+  handler: async (ctx, { photoId, ...details }) => {
     const owner = await requireUser(ctx);
-    return await ctx.db.insert("tools", { ...normalizeToolDetails(details), ownerId: owner._id, isListed: true });
+    const listing = { ...normalizeToolDetails(details), ownerId: owner._id, isListed: true };
+    if (photoId) await assertPhotoUsable(ctx, photoId, null);
+    return await ctx.db.insert("tools", { ...listing, photoId });
   },
 });
 
@@ -63,4 +67,37 @@ export const remove = mutation({
     const tool = await requireToolOwner(ctx, user, toolId);
     await removeTool(ctx, tool, Date.now());
   },
+});
+
+/** A one-time address the browser sends the photo to. Nothing is shown until `setPhoto` or `create` accepts the file. */
+export const generatePhotoUploadUrl = mutation({
+  args: {},
+  handler: async (ctx) => {
+    await requireUser(ctx);
+    return await ctx.storage.generateUploadUrl();
+  },
+});
+
+export const setPhoto = mutation({
+  args: { toolId: v.id("tools"), photoId: v.id("_storage") },
+  handler: async (ctx, { toolId, photoId }) => {
+    const user = await requireUser(ctx);
+    const tool = await requireToolOwner(ctx, user, toolId);
+    await setToolPhoto(ctx, tool, photoId);
+  },
+});
+
+export const removePhoto = mutation({
+  args: { toolId: v.id("tools") },
+  handler: async (ctx, { toolId }) => {
+    const user = await requireUser(ctx);
+    const tool = await requireToolOwner(ctx, user, toolId);
+    await clearToolPhoto(ctx, tool);
+  },
+});
+
+/** Run daily by `crons.ts`. Internal, so no client can trigger a sweep. */
+export const removeUnclaimedPhotos = internalMutation({
+  args: {},
+  handler: async (ctx) => await sweepUnclaimedPhotos(ctx, Date.now()),
 });

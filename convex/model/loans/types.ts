@@ -41,6 +41,8 @@ export interface LoanView {
   _id: Id<"loans">;
   toolId: Id<"tools">;
   toolName: string;
+  /** Null once the listing is gone, or when it never had a photo. */
+  toolPhotoUrl: string | null;
   status: LoanStatus;
   startDate: IsoDate;
   endDate: IsoDate;

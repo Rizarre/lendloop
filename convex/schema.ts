@@ -25,8 +25,11 @@ export default defineSchema({
     condition: toolConditionValidator,
     description: v.string(),
     isListed: v.boolean(),
+    // Shown to signed-in neighbors only; the public list never reads it.
+    photoId: v.optional(v.id("_storage")),
   })
     .index("by_owner", ["ownerId"])
+    .index("by_photo", ["photoId"])
     .index("by_listed_and_category", ["isListed", "category"]),
 
   loans: defineTable({

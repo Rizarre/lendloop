@@ -1,12 +1,15 @@
-import type { Id } from "./_generated/dataModel";
+import { v } from "convex/values";
+import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, type MutationCtx } from "./_generated/server";
 import { addDays, todayUtc } from "./lib/dates/isoDates";
 import type { IsoDate } from "./lib/dates/types";
 import type { LoanStatus } from "./model/loans/types";
+import { setToolPhoto } from "./model/tools/toolPhotos";
 import type { ToolDetails } from "./model/tools/types";
 
 // Development only. Internal, so it runs only from the CLI with deployment access:
 //   npx convex run seed:demoData
+// `npm run seed` also gives the demo tools their photos (scripts/seed-demo-photos.mjs).
 // It creates three demo neighbors (who can never sign in: their token identifiers
 // match no Clerk session) and one overdue loan, so the daily reminder workflow
 // has something to find without waiting for real dates to pass.
@@ -14,7 +17,8 @@ import type { ToolDetails } from "./model/tools/types";
 const DEMO_TOKEN_PREFIX = "demo|";
 
 type DemoNeighborKey = "rosa" | "ben" | "ana";
-type DemoToolKey = "drill" | "ladder" | "trimmer" | "tent" | "mixer";
+const DEMO_TOOL_KEYS = ["drill", "ladder", "trimmer", "tent", "mixer"] as const;
+type DemoToolKey = (typeof DEMO_TOOL_KEYS)[number];
 type DemoIds = { users: Record<DemoNeighborKey, Id<"users">>; tools: Record<DemoToolKey, Id<"tools">> };
 
 const DEMO_NEIGHBORS: Record<DemoNeighborKey, { name: string; email: string; trustedLender: boolean }> = {
@@ -29,21 +33,21 @@ const DEMO_TOOLS: Record<DemoToolKey, ToolDetails & { owner: DemoNeighborKey }> 
     name: "Cordless drill",
     category: "power_tools",
     condition: "good",
-    description: "18V, two batteries and a bit set.",
+    description: "20V, with its battery, charger and a bit set.",
   },
   ladder: {
     owner: "rosa",
     name: "Extension ladder",
     category: "ladders_and_moving",
     condition: "fair",
-    description: "Reaches a two-storey gutter.",
+    description: "Telescopic: extends to 3.8 m and folds to fit a car boot.",
   },
   trimmer: {
     owner: "rosa",
     name: "Hedge trimmer",
     category: "garden",
     condition: "like_new",
-    description: "Electric, 60 cm blade.",
+    description: "Corded electric, 60 cm blade.",
   },
   tent: {
     owner: "ben",
@@ -125,4 +129,40 @@ async function insertLoans(ctx: MutationCtx, ids: DemoIds, today: IsoDate): Prom
       updatedAt: now,
     });
   }
+}
+
+/** One upload address per demo tool, for the photo files kept in `seed/photos/`. */
+export const demoPhotoUploadUrls = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const urls = await Promise.all(DEMO_TOOL_KEYS.map(() => ctx.storage.generateUploadUrl()));
+    return Object.fromEntries(DEMO_TOOL_KEYS.map((key, index) => [key, urls[index]]));
+  },
+});
+
+/** Goes through the same checks as a neighbor's own upload (JPEG, size cap, not already in use). */
+export const attachDemoPhotos = internalMutation({
+  args: { photos: v.object(Object.fromEntries(DEMO_TOOL_KEYS.map((key) => [key, v.id("_storage")]))) },
+  handler: async (ctx, { photos }) => {
+    for (const key of DEMO_TOOL_KEYS) {
+      await setToolPhoto(ctx, await findDemoTool(ctx, key), photos[key]);
+    }
+    return `Demo photos attached: ${DEMO_TOOL_KEYS.length}.`;
+  },
+});
+
+async function findDemoTool(ctx: MutationCtx, key: DemoToolKey): Promise<Doc<"tools">> {
+  const { owner, name } = DEMO_TOOLS[key];
+  const neighbor = await ctx.db
+    .query("users")
+    .withIndex("by_token", (q) => q.eq("tokenIdentifier", `${DEMO_TOKEN_PREFIX}${owner}`))
+    .unique();
+  if (!neighbor) throw new Error("Demo neighbors are missing. Run `npx convex run seed:demoData` first.");
+  const tools = await ctx.db
+    .query("tools")
+    .withIndex("by_owner", (q) => q.eq("ownerId", neighbor._id))
+    .collect();
+  const tool = tools.find((candidate) => candidate.name === name);
+  if (!tool) throw new Error(`The demo tool "${name}" is missing. It may have been renamed or removed.`);
+  return tool;
 }

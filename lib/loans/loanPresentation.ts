@@ -11,10 +11,10 @@ export const LOAN_STATUS_LABELS: Record<LoanStatus, string> = {
 };
 
 export const LOAN_STATUS_TONES: Record<LoanStatus, BadgeTone> = {
-  requested: "blue",
-  approved: "green",
+  requested: "info",
+  approved: "positive",
   declined: "neutral",
-  returned: "violet",
+  returned: "neutral",
   cancelled: "neutral",
 };
 

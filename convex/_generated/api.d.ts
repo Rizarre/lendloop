@@ -9,6 +9,7 @@
  */
 
 import type * as admin from "../admin.js";
+import type * as crons from "../crons.js";
 import type * as http from "../http.js";
 import type * as lib_dates_isoDates from "../lib/dates/isoDates.js";
 import type * as lib_dates_types from "../lib/dates/types.js";
@@ -46,6 +47,7 @@ import type * as model_loans_validators from "../model/loans/validators.js";
 import type * as model_tools_availability from "../model/tools/availability.js";
 import type * as model_tools_catalog from "../model/tools/catalog.js";
 import type * as model_tools_toolDetails from "../model/tools/toolDetails.js";
+import type * as model_tools_toolPhotos from "../model/tools/toolPhotos.js";
 import type * as model_tools_toolQueries from "../model/tools/toolQueries.js";
 import type * as model_tools_toolRemoval from "../model/tools/toolRemoval.js";
 import type * as model_tools_toolViews from "../model/tools/toolViews.js";
@@ -71,6 +73,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   admin: typeof admin;
+  crons: typeof crons;
   http: typeof http;
   "lib/dates/isoDates": typeof lib_dates_isoDates;
   "lib/dates/types": typeof lib_dates_types;
@@ -108,6 +111,7 @@ declare const fullApi: ApiFromModules<{
   "model/tools/availability": typeof model_tools_availability;
   "model/tools/catalog": typeof model_tools_catalog;
   "model/tools/toolDetails": typeof model_tools_toolDetails;
+  "model/tools/toolPhotos": typeof model_tools_toolPhotos;
   "model/tools/toolQueries": typeof model_tools_toolQueries;
   "model/tools/toolRemoval": typeof model_tools_toolRemoval;
   "model/tools/toolViews": typeof model_tools_toolViews;

@@ -2,7 +2,7 @@
 
 import { type FormEvent, useId, useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { FormField, INPUT_CLASSES } from "@/components/ui/FormField";
+import { FormField, INPUT_CLASSES, TEXTAREA_CLASSES } from "@/components/ui/FormField";
 import { ErrorNotice } from "@/components/ui/StatusMessages";
 import {
   TOOL_CATEGORIES,
@@ -14,21 +14,33 @@ import {
 } from "@/convex/model/tools/catalog";
 import type { ToolDetails } from "@/convex/model/tools/types";
 import { isToolCategory, isToolCondition } from "@/lib/tools/catalogGuards";
+import type { ToolPhotoChange, ToolSubmission } from "@/lib/tools/types";
+import { PhotoPicker } from "./PhotoPicker";
 
 interface ToolFormProps {
   initial?: ToolDetails;
+  initialPhotoUrl?: string | null;
   submitLabel: string;
   isPending: boolean;
   error: string | null;
-  onSubmit: (details: ToolDetails) => void;
+  onSubmit: (submission: ToolSubmission) => void;
   onCancel: () => void;
 }
 
 const EMPTY_TOOL: ToolDetails = { name: "", category: "power_tools", condition: "good", description: "" };
 
-export function ToolForm({ initial = EMPTY_TOOL, submitLabel, isPending, error, onSubmit, onCancel }: ToolFormProps) {
+export function ToolForm({
+  initial = EMPTY_TOOL,
+  initialPhotoUrl = null,
+  submitLabel,
+  isPending,
+  error,
+  onSubmit,
+  onCancel,
+}: ToolFormProps) {
   const fieldId = useId();
   const [details, setDetails] = useState<ToolDetails>(initial);
+  const [photo, setPhoto] = useState<ToolPhotoChange>({ kind: "keep" });
   const update = (changes: Partial<ToolDetails>) => setDetails((current) => ({ ...current, ...changes }));
 
   function selectCategory(value: string) {
@@ -41,11 +53,12 @@ export function ToolForm({ initial = EMPTY_TOOL, submitLabel, isPending, error, 
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    onSubmit(details);
+    onSubmit({ details, photo });
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+      <PhotoPicker currentUrl={initialPhotoUrl} category={details.category} change={photo} onChange={setPhoto} />
       <FormField label="Name" htmlFor={`${fieldId}-name`}>
         <input
           id={`${fieldId}-name`}
@@ -57,7 +70,7 @@ export function ToolForm({ initial = EMPTY_TOOL, submitLabel, isPending, error, 
           className={INPUT_CLASSES}
         />
       </FormField>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-5 sm:grid-cols-2">
         <FormField label="Category" htmlFor={`${fieldId}-category`}>
           <select
             id={`${fieldId}-category`}
@@ -98,13 +111,13 @@ export function ToolForm({ initial = EMPTY_TOOL, submitLabel, isPending, error, 
           maxLength={TOOL_DESCRIPTION_MAX_LENGTH}
           value={details.description}
           onChange={(event) => update({ description: event.target.value })}
-          className={INPUT_CLASSES}
+          className={TEXTAREA_CLASSES}
         />
       </FormField>
       {error && <ErrorNotice message={error} />}
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button type="submit" isPending={isPending}>
-          {submitLabel}
+          {isPending ? "Saving…" : submitLabel}
         </Button>
         <Button variant="ghost" onClick={onCancel}>
           Cancel

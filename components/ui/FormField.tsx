@@ -10,14 +10,19 @@ interface FormFieldProps {
 export function FormField({ label, htmlFor, hint, children }: FormFieldProps) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={htmlFor} className="text-sm font-medium text-stone-800">
+      <label htmlFor={htmlFor} className="text-sm font-semibold text-ink">
         {label}
       </label>
       {children}
-      {hint && <p className="text-xs text-stone-500">{hint}</p>}
+      {hint && <p className="text-xs text-ink-subtle">{hint}</p>}
     </div>
   );
 }
 
-export const INPUT_CLASSES =
-  "w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-stone-400 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-100";
+const FIELD_CLASSES =
+  "w-full border border-line-strong bg-surface text-sm text-ink transition-colors placeholder:text-ink-subtle hover:border-ink-subtle focus:border-forest-600 focus:outline-none focus:ring-4 focus:ring-forest-100";
+
+export const INPUT_CLASSES = `${FIELD_CLASSES} rounded-full px-4 py-2`;
+
+/** Several lines of text do not fit a pill, so the textarea takes the surface radius. */
+export const TEXTAREA_CLASSES = `${FIELD_CLASSES} rounded-2xl px-4 py-3`;

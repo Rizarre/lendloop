@@ -4,6 +4,7 @@ import type { IsoDate } from "../../lib/dates/types";
 import type { UserLookup } from "../users/userLookup";
 import { listApprovedLoans, listOpenRequests } from "../loans/loanQueries";
 import { bookedRanges, deriveAvailability } from "./availability";
+import { toolPhotoUrl } from "./toolPhotos";
 import type { AdminToolView, BrowseToolView, MyToolView, OwnerSummary, PublicToolView, ToolDetails } from "./types";
 
 export function toPublicToolView(tool: Doc<"tools">): PublicToolView {
@@ -17,10 +18,16 @@ export async function toBrowseToolView(
   lookupUser: UserLookup,
   today: IsoDate,
 ): Promise<BrowseToolView> {
-  const [approvedLoans, owner] = await Promise.all([listApprovedLoans(ctx, tool._id), lookupUser(tool.ownerId)]);
+  const [approvedLoans, owner, photoUrl] = await Promise.all([
+    listApprovedLoans(ctx, tool._id),
+    lookupUser(tool.ownerId),
+    toolPhotoUrl(ctx, tool),
+  ]);
   return {
     _id: tool._id,
     ...pickDetails(tool),
+    photoUrl,
+    listedAt: tool._creationTime,
     owner: toOwnerSummary(owner),
     isMine: tool.ownerId === viewerId,
     availability: deriveAvailability(approvedLoans, today),
@@ -29,25 +36,32 @@ export async function toBrowseToolView(
 }
 
 export async function toMyToolView(ctx: QueryCtx, tool: Doc<"tools">, today: IsoDate): Promise<MyToolView> {
-  const [approvedLoans, openRequests] = await Promise.all([
+  const [approvedLoans, openRequests, photoUrl] = await Promise.all([
     listApprovedLoans(ctx, tool._id),
     listOpenRequests(ctx, tool._id),
+    toolPhotoUrl(ctx, tool),
   ]);
   return {
     _id: tool._id,
     ...pickDetails(tool),
+    photoUrl,
     isListed: tool.isListed,
     availability: deriveAvailability(approvedLoans, today),
     openRequestCount: openRequests.length,
   };
 }
 
-export async function toAdminToolView(tool: Doc<"tools">, lookupUser: UserLookup): Promise<AdminToolView> {
-  const owner = await lookupUser(tool.ownerId);
+export async function toAdminToolView(
+  ctx: QueryCtx,
+  tool: Doc<"tools">,
+  lookupUser: UserLookup,
+): Promise<AdminToolView> {
+  const [owner, photoUrl] = await Promise.all([lookupUser(tool.ownerId), toolPhotoUrl(ctx, tool)]);
   return {
     _id: tool._id,
     name: tool.name,
     category: tool.category,
+    photoUrl,
     isListed: tool.isListed,
     owner: toOwnerSummary(owner),
   };

@@ -27,7 +27,7 @@ export const listAllTools = query({
     await requireAdmin(ctx);
     const tools = await ctx.db.query("tools").order("desc").take(ADMIN_LIST_LIMIT);
     const lookupUser = createUserLookup(ctx);
-    return await Promise.all(tools.map((tool) => toAdminToolView(tool, lookupUser)));
+    return await Promise.all(tools.map((tool) => toAdminToolView(ctx, tool, lookupUser)));
   },
 });
 
